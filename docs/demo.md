@@ -1,15 +1,15 @@
-# Demo recording and defence
+# Demo and defence
 
-Record for 3–5 minutes. Keep credentials and secret values out of frame.
+[Watch the complete Club Budgets demo (4:53)](https://drive.google.com/file/d/1J9WXhu4tzuPe_2K3Rsmw2Jt3Q92i_Rue/view).
 
 | Time | Show | Explain |
 | --- | --- | --- |
-| 0:00–0:40 | Architecture, public app and /readyz | Traefik, private database and two k3s nodes |
-| 0:40–1:30 | Successful main deployment and approved release | Immutable SHA images and production approval |
-| 1:30–2:20 | HPA, rolling restart and rollback evidence | Scale from two to four and verify successful requests |
-| 2:20–3:20 | Grafana, Prometheus and CloudWatch | RED metrics and tracing one request ID |
-| 3:20–4:15 | PostgreSQL grants, restore and secret rotation | Least privilege, recovery and readiness after rotation |
+| 0:00 | Architecture, public app and readiness | Traefik, FastAPI, PostgreSQL and the version served by the pod |
+| 0:46 | GitHub Actions | CI gates, immutable image revision, k3s rollout and tagged-release approval |
+| 2:07 | Grafana | Time range, requests by route, p95 latency, database and pod health |
+| 3:27 | CloudWatch | Log group, pod stream, JSON readiness event and request-ID trace |
+| 4:39 | Recap | What the deployment, live app, metrics and logs each verify |
 
 For the seven-minute presentation, spend the extra time on the Terraform network, the blocked CI check, the backup trade-off and cost. Be ready to explain why app pod rescheduling does not establish control-plane or database failover.
 
-Recording link pending. Grafana's configured panels and Prometheus targets have been verified through their APIs. UI capture remains pending because JavaScript downloads timed out through the workstation SSM tunnel.
+Use the report appendix for the HPA load test, rolling restart, database grants, restore, and secret rotation evidence.

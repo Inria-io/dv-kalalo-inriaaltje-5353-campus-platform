@@ -4,9 +4,8 @@ The report distinguishes configuration links, observed output and checks still t
 
 | Item | Evidence to attach |
 | --- | --- |
-| Third GitHub Release and final tag | Merge the documentation PR, deploy its main SHA, publish the third approved semver release, and record the exact frozen SHA and final tag. |
-| Demo | Record the 3–5 minute walkthrough in [demo.md](demo.md) and add the video link to the README and report. |
-| Grafana | Capture actual charts for the Club Budgets dashboard. The report contains dashboard API and Prometheus target evidence. |
+| Third GitHub Release and final tag | Check the [v0.1.2 release](https://github.com/Inria-io/dv-kalalo-inriaaltje-5353-campus-platform/releases/tag/v0.1.2) and confirm the exact commit of the [final tag](https://github.com/Inria-io/dv-kalalo-inriaaltje-5353-campus-platform/tree/final). |
+| Demo and Grafana | The [4:53 recording](demo.md) shows the running application, deployment, actual Grafana charts, and CloudWatch log events. |
 | Network and runtime | Record instance-role identity, image size, container UID and SHA/semver registry tags. |
 | Exact PostgreSQL privilege checks | Capture INSERT rejection for app_ro and DROP rejection for app_rw. The report already shows direct login, UPDATE denied for app_ro and a rolled-back app_rw UPDATE. |
 | Rollout | Capture continuous requests during an actual image-changing deploy. The same-image post-fix restart already recorded 459 successes and zero failures. |

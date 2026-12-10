@@ -75,8 +75,8 @@ For an expired Learner Lab session, refresh all three AWS credential values in t
 - [Grafana dashboard JSON](observability/club-budgets.json) and [observability runbook](observability/README.md).
 - [Security gates](.github/workflows/ci.yml), [deployment workflow](.github/workflows/aws-deployment.yml) and [successful main deployment](https://github.com/Inria-io/dv-kalalo-inriaaltje-5353-campus-platform/actions/runs/48627284554).
 - [Changelog](CHANGELOG.md), [architecture decisions](docs/adr/) and [cost estimate](docs/cost.md).
-- [Final project report draft](docs/report/club-budgets-final-report.pdf) and [submission evidence checklist](docs/submission-verification.md).
-- [Demo recording plan](docs/demo.md). The recording URL will be added after capture.
+- [Final project report](docs/report/club-budgets-final-report.pdf) and [submission evidence checklist](docs/submission-verification.md).
+- [Watch the complete Club Budgets demo (4:53)](https://drive.google.com/file/d/1J9WXhu4tzuPe_2K3Rsmw2Jt3Q92i_Rue/view). The demo covers the running application, GitHub Actions, Grafana, and CloudWatch. See the [demo and defence guide](docs/demo.md).
 
 ## Configuration (environment variables)
 

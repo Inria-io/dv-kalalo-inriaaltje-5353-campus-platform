@@ -5,9 +5,9 @@
 | --- | --- |
 | Student | Inria Kalalo |
 | Repository | [Club Budgets on GitHub](https://github.com/Inria-io/dv-kalalo-inriaaltje-5353-campus-platform) |
-| Final commit / tag | Final tag pending. Last verified deployment evaluated commit `b2a897e`. |
+| Final commit / tag | [`final` tag](https://github.com/Inria-io/dv-kalalo-inriaaltje-5353-campus-platform/tree/final). The recorded demo shows `5d027294c775` running in the lab. |
 | Track | AWS Academy Learner Lab, `us-east-1` |
-| Demo video | Recording pending. |
+| Demo video | [Club Budgets complete live demo (4:53)](https://drive.google.com/file/d/1J9WXhu4tzuPe_2K3Rsmw2Jt3Q92i_Rue/view) |
 | Live URL | [Observed lab endpoint](http://54.167.13.136/) at verification time. Learner Lab public IPs can change. |
 
 ## 0. My variant
@@ -42,7 +42,7 @@ The [backup](https://github.com/Inria-io/dv-kalalo-inriaaltje-5353-campus-platfo
 
 ## 3. Git workflow
 
-Main required the `test` check. Ten merged PRs were observed: #1, #3, #5, #7, #8, #10, #12, #14, #15 and #16. Commits use Conventional Commit prefixes. See [merged pull requests](https://github.com/Inria-io/dv-kalalo-inriaaltje-5353-campus-platform/pulls?q=is%3Apr+is%3Amerged), [v0.1.0](https://github.com/Inria-io/dv-kalalo-inriaaltje-5353-campus-platform/releases/tag/v0.1.0), [v0.1.1](https://github.com/Inria-io/dv-kalalo-inriaaltje-5353-campus-platform/releases/tag/v0.1.1) and [the changelog](https://github.com/Inria-io/dv-kalalo-inriaaltje-5353-campus-platform/blob/main/CHANGELOG.md). The third release, final tag, a branch-protection export and a standalone full-history scan receipt remain pending. The [CI workflow](https://github.com/Inria-io/dv-kalalo-inriaaltje-5353-campus-platform/blob/b2a897e/.github/workflows/ci.yml) configures full checkout and gitleaks.
+Main required the `test` check. Twelve merged PRs were verified through #18, including #17 for submission documentation and #18 for deployed build metadata. Commits use Conventional Commit prefixes. See [merged pull requests](https://github.com/Inria-io/dv-kalalo-inriaaltje-5353-campus-platform/pulls?q=is%3Apr+is%3Amerged), [v0.1.0](https://github.com/Inria-io/dv-kalalo-inriaaltje-5353-campus-platform/releases/tag/v0.1.0), [v0.1.1](https://github.com/Inria-io/dv-kalalo-inriaaltje-5353-campus-platform/releases/tag/v0.1.1) and [the changelog](https://github.com/Inria-io/dv-kalalo-inriaaltje-5353-campus-platform/blob/main/CHANGELOG.md). The [v0.1.2 release page](https://github.com/Inria-io/dv-kalalo-inriaaltje-5353-campus-platform/releases/tag/v0.1.2) tracks the final release workflow. A branch-protection export and a standalone full-history scan receipt remain pending. The [CI workflow](https://github.com/Inria-io/dv-kalalo-inriaaltje-5353-campus-platform/blob/b2a897e/.github/workflows/ci.yml) configures full checkout and gitleaks.
 
 <!-- page -->
 ## 4. Cloud & network
@@ -101,7 +101,7 @@ See the [CI workflow](https://github.com/Inria-io/dv-kalalo-inriaaltje-5353-camp
 
 Prometheus reported both application endpoints `up=1`. Earlier target checks also showed node and database exporter targets up. The [Grafana dashboard JSON](https://github.com/Inria-io/dv-kalalo-inriaaltje-5353-campus-platform/blob/b2a897e/observability/club-budgets.json) provisions ten panels including request rate, 5xx, p95 latency, node CPU and memory, app replica health, and database health. The [alert rules](https://github.com/Inria-io/dv-kalalo-inriaaltje-5353-campus-platform/blob/b2a897e/observability/alerts.yml) include 5xx over 4%, p95 over 300 ms, and PostgreSQL exporter availability. Temporarily scaling down the exporter produced `ClubBudgetsPostgresDown: firing`, and its replica was subsequently restored.
 
-The Grafana API returned the dashboard and panel titles. The Grafana graph screenshot remains pending because the browser JavaScript stalled over SSM, although the service served the same file directly from the server.
+The Grafana API returned the dashboard and panel titles. The [live video](https://drive.google.com/file/d/1J9WXhu4tzuPe_2K3Rsmw2Jt3Q92i_Rue/view) shows the time picker and charts starting at 2:07. A later Session Manager connection loaded the dashboard in the browser and displayed request rate, p95 latency, node metrics and database health. The 5xx panel displayed No data for the selected window. The evidence appendix includes the dashboard capture.
 
 <!-- page -->
 ## 11. Logging
