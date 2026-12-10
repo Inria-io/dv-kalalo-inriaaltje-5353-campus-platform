@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+configMapGenerator:
+  - name: dv-kalalo-inriaaltje-5353-backup-scripts
+    files:
+      - backup.sh
+    options:
+      labels:
+        app.kubernetes.io/component: backup

@@ -1,0 +1,102 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: dv-kalalo-inriaaltje-5353-backup
+  labels:
+    app.kubernetes.io/component: backup
+spec:
+  schedule: "44 2 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            fsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: dump
+              image: postgres:17.6
+              command: [bash, /ops/backup.sh, dump, /backup/campus.dump]
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              env:
+                - name: PGHOST
+                  value: dv-kalalo-inriaaltje-5353-postgres
+                - name: PGDATABASE
+                  value: campus
+                - name: PGUSER
+                  value: admin
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: dv-kalalo-inriaaltje-5353-db-secrets
+                      key: ADMIN_PASSWORD
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 500m
+                  memory: 256Mi
+              volumeMounts:
+                - name: archive
+                  mountPath: /backup
+                - name: scripts
+                  mountPath: /ops
+                  readOnly: true
+          containers:
+            - name: upload
+              image: public.ecr.aws/aws-cli/aws-cli:2.31.20
+              command: [bash, /ops/backup.sh, upload, /backup/campus.dump]
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              env:
+                - name: AWS_DEFAULT_REGION
+                  value: us-east-1
+                - name: AWS_PAGER
+                  value: ""
+                - name: HOME
+                  value: /tmp
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 500m
+                  memory: 256Mi
+              volumeMounts:
+                - name: archive
+                  mountPath: /backup
+                  readOnly: true
+                - name: scripts
+                  mountPath: /ops
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: archive
+              emptyDir:
+                sizeLimit: 2Gi
+            - name: scripts
+              configMap:
+                name: dv-kalalo-inriaaltje-5353-backup-scripts
+            - name: tmp
+              emptyDir: {}

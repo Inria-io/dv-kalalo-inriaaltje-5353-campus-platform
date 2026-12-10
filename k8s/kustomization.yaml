@@ -6,6 +6,8 @@ resources:
   - postgres.yaml
   - clickhouse.yaml
   - app.yaml
+  - backup.yaml
+  - ../ops
 configMapGenerator:
   - name: dv-kalalo-inriaaltje-5353-postgres-init
     files:
