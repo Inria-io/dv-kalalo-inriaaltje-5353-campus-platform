@@ -45,3 +45,27 @@ of that worker can make the database unavailable. For an app rescheduling
 drill, drain the server while keeping the worker and its datastore running.
 ClickHouse uses a separate local-path volume. Attachments currently use per-pod
 scratch storage and require shared object storage before they can be used reliably.
+
+## Scheduled backups and restore drill
+
+The backup CronJob runs at 02:44 UTC. Its PostgreSQL client uses the admin
+role to dump the app database. The upload container uses the EC2 instance
+profile, and Terraform configures the S3 bucket to expire backups after 14 days.
+
+After updating the repository on the k3s server, use these commands to install
+the CronJob without rebuilding or changing the application Deployment.
+
+```bash
+ns=dv-kalalo-inriaaltje-5353
+sudo k3s kubectl kustomize k8s | sudo k3s kubectl apply -f - -l app.kubernetes.io/component=backup
+job="$ns-backup-test-$(date -u +%H%M%S)"
+sudo k3s kubectl -n "$ns" create job --from="cronjob/$ns-backup" "$job"
+sudo k3s kubectl -n "$ns" wait --for=condition=complete "job/$job" --timeout=5m
+sudo k3s kubectl -n "$ns" logs "job/$job" -c upload
+```
+
+Pass the S3 URI printed in the upload log to `bash ops/restore.sh S3_BACKUP_URI`.
+The restore drill creates a separate database, shows that its items table is
+absent, restores the dump and prints the recovered item IDs and titles. Save
+the output for the report. The restored database is left available for inspection.
+`bash ops/healthcheck.sh http://127.0.0.1` checks both health endpoints.
