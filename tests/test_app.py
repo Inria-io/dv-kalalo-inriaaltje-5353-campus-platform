@@ -64,6 +64,16 @@ def test_password_checker(client):
     weak = client.post("/api/admin/check-password", json={"password": "password"}).json()
     assert weak["ok"] is False
     assert weak["rules"]["not_common"] is False
+    no_symbol = client.post("/api/admin/check-password", json={"password": "ClubBudget12"}).json()
+    assert no_symbol["ok"] is False
+    assert no_symbol["rules"]["has_symbol"] is False
+    assert no_symbol["rules"]["min_length"] is True
+    short = client.post("/api/admin/check-password", json={"password": "ClubBudg12!"}).json()
+    assert short["ok"] is False
+    assert short["rules"]["min_length"] is False
+    strong = client.post("/api/admin/check-password", json={"password": "ClubBudgt12!"}).json()
+    assert strong["ok"] is True
+    assert strong["min_length"] == 12
     assert check_password("Str0ng!Passw0rd#2026")["ok"] is True
     assert check_password("Short1!", min_length=12)["rules"]["min_length"] is False
 
