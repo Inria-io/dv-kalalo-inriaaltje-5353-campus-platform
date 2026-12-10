@@ -1,4 +1,4 @@
-# campus-app — final project template
+# Club Budgets
 
 > **CSS4003 DevOps 2 — Final Project template (Narxoz University).** Click **“Use this template”** to create your own public repo.
 > Assignment: [final-project.pdf](https://weeebdev-edu.github.io/css4003/pdfs/final-project.pdf) · Rubric: [final-project-rubric.pdf](https://weeebdev-edu.github.io/css4003/pdfs/final-project-rubric.pdf) · Report template: [final-project-report-template.pdf](https://weeebdev-edu.github.io/css4003/pdfs/final-project-report-template.pdf) · Free tier guide: [free-tier-guide.pdf](https://weeebdev-edu.github.io/css4003/pdfs/free-tier-guide.pdf)
@@ -29,9 +29,9 @@ You need Docker with Compose.
 
 ```bash
 cp .env.example .env            # edit the values; never commit .env
-docker compose up --build       # app + PostgreSQL
+docker compose --profile clickhouse up --build  # app + PostgreSQL + ClickHouse
 curl localhost:8000/readyz      # {"ready":true,...}
-curl -X POST localhost:8000/api/items -H 'content-type: application/json' -d '{"title":"hello"}'
+curl -X POST localhost:8000/api/items -H 'content-type: application/json' -d '{"title":"Robotics club equipment budget"}'
 ```
 
 Other local setups:
