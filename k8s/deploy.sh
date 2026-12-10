@@ -82,6 +82,8 @@ kubectl -n "$prefix" rollout status "statefulset/$prefix-postgres" --timeout=5m
 kubectl -n "$prefix" rollout status "statefulset/$prefix-clickhouse" --timeout=5m
 
 kubectl kustomize "$manifest_dir" |
-  sed "s|club-budgets:configure-ecr-before-deploy|$registry/$prefix-app:$sha|g" |
+  sed -e "s|club-budgets:configure-ecr-before-deploy|$registry/$prefix-app:$sha|g" \
+      -e "s|configure-app-version-before-deploy|${sha:0:12}|g" \
+      -e "s|configure-git-sha-before-deploy|$sha|g" |
   kubectl apply -l 'app.kubernetes.io/part-of=club-budgets-app' -f -
 kubectl -n "$prefix" rollout status "deployment/$prefix-app" --timeout=5m
