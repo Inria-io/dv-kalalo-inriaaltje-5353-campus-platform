@@ -6,6 +6,7 @@ metadata:
     app.kubernetes.io/part-of: club-budgets-app
 data:
   APP_NAME: Club Budgets
+  APP_OWNER: Inria Kalalo
   DB_URL: postgresql+psycopg://app_rw:${DB_PASSWORD}@dv-kalalo-inriaaltje-5353-postgres:5432/campus
   STORAGE_BACKEND: local
   BUCKET: /tmp/uploads
@@ -56,6 +57,10 @@ spec:
             capabilities:
               drop: [ALL]
           env:
+            - name: APP_VERSION
+              value: "configure-app-version-before-deploy"
+            - name: GIT_SHA
+              value: "configure-git-sha-before-deploy"
             - name: PASSWORD_MIN_LENGTH
               value: "12"
           envFrom:
