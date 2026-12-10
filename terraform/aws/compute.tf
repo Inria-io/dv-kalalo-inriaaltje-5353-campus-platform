@@ -12,7 +12,7 @@ resource "aws_instance" "node" {
     }
   }
 
-  ami                         = nonsensitive(data.aws_ssm_parameter.al2023.value)
+  ami                         = data.aws_ami.al2023.id
   instance_type               = var.instance_type
   subnet_id                   = each.value.subnet_id
   private_ip                  = each.value.public ? "10.190.1.10" : "10.190.2.10"
