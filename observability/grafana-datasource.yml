@@ -1,0 +1,9 @@
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: club-prometheus
+    type: prometheus
+    access: proxy
+    url: http://dv-kalalo-inriaaltje-5353-prometheus:9090
+    isDefault: true
+    editable: false
