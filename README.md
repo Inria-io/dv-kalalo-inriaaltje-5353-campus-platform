@@ -129,3 +129,7 @@ course and variant:
 
 Keep the app code mostly as it is: you're graded on how you build, ship, secure
 and run it, not on new features.
+
+## AWS infrastructure
+
+See the [AWS Academy Terraform setup](terraform/aws/README.md) for the network, two k3s nodes, registry, backup bucket, and deployment checks.

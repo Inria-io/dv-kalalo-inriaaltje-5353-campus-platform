@@ -18,3 +18,6 @@ data/
 # keys
 *.pem
 *.key
+
+# Saved Terraform plans can contain sensitive data.
+*.tfplan
