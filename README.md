@@ -1,56 +1,82 @@
 # Club Budgets
 
-> **CSS4003 DevOps 2 — Final Project template (Narxoz University).** Click **“Use this template”** to create your own public repo.
-> Assignment: [final-project.pdf](https://weeebdev-edu.github.io/css4003/pdfs/final-project.pdf) · Rubric: [final-project-rubric.pdf](https://weeebdev-edu.github.io/css4003/pdfs/final-project-rubric.pdf) · Report template: [final-project-report-template.pdf](https://weeebdev-edu.github.io/css4003/pdfs/final-project-report-template.pdf) · Free tier guide: [free-tier-guide.pdf](https://weeebdev-edu.github.io/css4003/pdfs/free-tier-guide.pdf)
+Club Budgets is a FastAPI service for managing club budget items, attachments and analytics events. This CSS4003 project operates the service on a two-node k3s cluster in AWS Academy Learner Lab, N. Virginia.
 
+## Architecture
 
-A small, production-shaped web service that you **deploy and operate** for your
-final project. The app is done for you, already observable and configurable.
-Your job is everything around it: infrastructure, containers, orchestration,
-CI/CD, secrets, monitoring, logging, security and the database.
-
-Click **Use this template** to create your own repository (public, so it works
-as a portfolio). Read your course's final-project assignment for the exact
-requirements and your personal variant.
-
-## What the app does
-
-- Stores **items** (title, description) in a relational database:
-  **PostgreSQL** or **MySQL**.
-- Stores **attachments** in object storage: a local folder, **Amazon S3** or
-  **Google Cloud Storage**.
-- Optionally records every write as an event in **ClickHouse** (analytics).
-- Exposes **health checks**, **Prometheus metrics** and **JSON logs**.
-- Has a **password policy checker** you can use in your security checks.
-
-## Run it locally (5 minutes)
-
-You need Docker with Compose.
-
-```bash
-cp .env.example .env            # edit the values; never commit .env
-docker compose --profile clickhouse up --build  # app + PostgreSQL + ClickHouse
-curl localhost:8000/readyz      # {"ready":true,...}
-curl -X POST localhost:8000/api/items -H 'content-type: application/json' -d '{"title":"Robotics club equipment budget"}'
+```mermaid
+flowchart LR
+  User[Internet client] -->|HTTP 80| Ingress
+  subgraph VPC["AWS VPC 10.190.0.0/16"]
+    subgraph Public["Public subnet 10.190.1.0/24"]
+      Ingress["k3s server / Traefik"]
+      NAT[NAT gateway]
+    end
+    subgraph Private["Private subnet 10.190.2.0/24"]
+      Agent[k3s agent]
+    end
+    Ingress --> App["ClusterIP service / FastAPI pods"]
+    App --> PG["PostgreSQL / PVC"]
+    App --> CH["ClickHouse / PVC"]
+    App --> Files["Pod-local attachment volume"]
+    Agent --> NAT
+    Prom[Prometheus] --> App
+    Prom --> PGExporter[PostgreSQL exporter]
+    Grafana --> Prom
+    Fluent[Fluent Bit] --> CW[CloudWatch Logs]
+  end
+  Actions[GitHub Actions] --> ECR[ECR]
+  Actions --> SSM[Systems Manager]
+  SSM --> Ingress
+  ECR --> App
+  Secrets[Secrets Manager] --> Ingress
+  PG -->|Backup CronJob| S3[S3 backup bucket]
 ```
 
-Other local setups:
+Only Traefik HTTP is exposed publicly. PostgreSQL and Grafana use internal services. The node instance role provides AWS access, and GitHub Actions uses temporary Learner Lab credentials. Attachment storage is pod-local and unsuitable for durable shared uploads. This lab uses one cluster for both the lab and approval-gated production workflows.
+
+## Run locally
 
 ```bash
-# MySQL instead of PostgreSQL: switch DB_URL in .env to the mysql line, then
-docker compose --profile mysql up --build
-# ClickHouse analytics: uncomment CLICKHOUSE_URL in .env, then
+cp .env.example .env
+# Set local credentials in .env and enable CLICKHOUSE_URL if using analytics.
 docker compose --profile clickhouse up --build
-# Prometheus (:9090) + Grafana (:3000, admin / GRAFANA_ADMIN_PASSWORD) with a ready dashboard
-docker compose --profile monitoring up --build
-# Port already taken on your machine? APP_PORT=8080 GRAFANA_PORT=3300 docker compose ...
-```
-
-Run the tests and the linter without Docker:
-
-```bash
+curl -fsS http://localhost:8000/readyz
 make venv && make test && make lint
 ```
+
+Use `docker compose --profile monitoring up --build` for the local Prometheus and Grafana stack. The API docs are at `http://localhost:8000/docs`. Operational endpoints include `/healthz`, `/readyz`, `/info` and `/metrics`.
+
+## Deploy from zero
+
+1. Start Learner Lab in `us-east-1`. Use the current temporary credentials and follow the [Terraform setup](terraform/aws/README.md) to initialize, plan, and provision the VPC, EC2 nodes, ECR, S3 and secret placeholder.
+2. Populate the Secrets Manager placeholder with the keys listed in the [Kubernetes guide](k8s/README.md). Set secret values outside Terraform.
+3. Configure GitHub variables, environment credentials and the production approval rule using the [deployment guide](ops/deployment.md).
+4. Merge a checked PR to main to trigger a SHA-tagged deploy. Verify both k3s nodes, pod readiness and the public HTTP endpoint. Apply the [observability stack](observability/README.md).
+5. Push a version tag from a deployed revision and approve the production deployment. Keep the previous image SHA for rollback.
+
+## Rollback and troubleshooting
+
+Use **Actions → AWS deployment → Run workflow** on main, enter the previous published full image SHA, and approve the production job. Check `/readyz` and confirm the expected image is running. See the [rollback procedure](ops/deployment.md#deploy-release-and-roll-back).
+
+```bash
+ns=dv-kalalo-inriaaltje-5353
+curl -fsS http://127.0.0.1/readyz
+sudo k3s kubectl get nodes -o wide
+sudo k3s kubectl -n "$ns" get pods,svc,ingress,hpa,pvc
+sudo k3s kubectl -n "$ns" logs "deployment/$ns-app" --tail=100
+sudo journalctl -u k3s -n 100 --no-pager
+```
+
+For an expired Learner Lab session, refresh all three AWS credential values in the target environment before retrying CI. For backups and restores, use [backup.sh](ops/backup.sh), [restore.sh](ops/restore.sh) and the [scheduled job](k8s/backup.yaml).
+
+## Evidence and documentation
+
+- [Grafana dashboard JSON](observability/club-budgets.json) and [observability runbook](observability/README.md).
+- [Security gates](.github/workflows/ci.yml), [deployment workflow](.github/workflows/aws-deployment.yml) and [successful main deployment](https://github.com/Inria-io/dv-kalalo-inriaaltje-5353-campus-platform/actions/runs/48627284554).
+- [Changelog](CHANGELOG.md), [architecture decisions](docs/adr/) and [cost estimate](docs/cost.md).
+- [Final project report draft](docs/report/club-budgets-final-report.pdf) and [submission evidence checklist](docs/submission-verification.md).
+- [Demo recording plan](docs/demo.md). The recording URL will be added after capture.
 
 ## Configuration (environment variables)
 
@@ -67,7 +93,7 @@ secrets are mounted).
 | `STORAGE_BACKEND` | no | `local` · `s3` · `gcs` | Where attachments go. |
 | `BUCKET` | for s3/gcs | `ivanov-230103-files` | Bucket name (or a folder for `local`). |
 | `APP_NAME` | no | `campus-app` | Shown on the home page. |
-| `APP_OWNER` | no | `Ivanov Ivan (230103001)` | **Put your name and ID here.** Shown on `/` and `/info`. |
+| `APP_OWNER` | no | `Ivanov Ivan (230103001)` | Shown on the home and info endpoints. |
 | `APP_VERSION`, `GIT_SHA` | no | set by your CI | Shown on `/info`; useful to prove which release is running. |
 | `LOG_LEVEL`, `LOG_FORMAT` | no | `INFO`, `json` | Logging. Keep JSON in production. |
 | `PASSWORD_MIN_LENGTH` | no | `12` | Used by the password checker. |
@@ -92,44 +118,3 @@ Never put access keys in the image, the repo or `.env` files you commit.
 | `POST /api/admin/check-password` | `{"password": "..."}` → which policy rules pass |
 
 Interactive API docs: `http://localhost:8000/docs`.
-
-## What's in the repo
-
-```
-app/                 the service (FastAPI, SQLAlchemy, prometheus-client)
-app/sql/             EXAMPLE least-privilege roles for PostgreSQL / MySQL, ClickHouse DDL
-tests/               pytest suite (uses SQLite, no services needed)
-Dockerfile           multi-stage, non-root, with HEALTHCHECK
-compose.yaml         LOCAL development only
-deploy/local/        Prometheus + Grafana config for the local monitoring profile
-.github/workflows/   ci.yml: lint + tests only
-```
-
-## What is deliberately left for you
-
-The template stops at "runs on my laptop". Your project adds, depending on your
-course and variant:
-
-- **Infrastructure as code** (Terraform) for your cloud: AWS **or** GCP.
-- **Networking**: your own VPC, subnets and firewall rules; the database is
-  never reachable from the internet.
-- **Orchestration**: Kubernetes manifests or a Helm chart (Deployment,
-  Service, Ingress, probes using `/healthz` and `/readyz`, resource limits,
-  autoscaling), or the platform your variant requires.
-- **Database**: your own PostgreSQL / MySQL (and ClickHouse if your variant
-  has it) with separate roles (`admin`, `app_rw`, `app_ro`), a password policy
-  and backups. Start from `app/sql/`, then harden it.
-- **Secrets**: a cloud secret manager (AWS Secrets Manager / SSM Parameter
-  Store, or GCP Secret Manager), delivered to the app as env vars or files.
-- **CI/CD**: extend `ci.yml` with image build, security checks (secret scan,
-  image scan, dependency audit, password policy), push to a registry, deploy
-  and rollback.
-- **Monitoring and logging**: scrape `/metrics`, dashboards, alert rules,
-  central collection of the JSON logs.
-
-Keep the app code mostly as it is: you're graded on how you build, ship, secure
-and run it, not on new features.
-
-## AWS infrastructure
-
-See the [AWS Academy Terraform setup](terraform/aws/README.md) for the network, two k3s nodes, registry, backup bucket, and deployment checks.
