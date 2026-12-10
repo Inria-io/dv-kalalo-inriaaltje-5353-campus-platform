@@ -31,6 +31,7 @@ spec:
         app.kubernetes.io/name: dv-kalalo-inriaaltje-5353-app
     spec:
       automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
@@ -65,6 +66,11 @@ spec:
           ports:
             - name: http
               containerPort: 8000
+          lifecycle:
+            preStop:
+              exec:
+                # Let ingress stop routing to this pod before Uvicorn shuts down.
+                command: ["python", "-c", "import time; time.sleep(10)"]
           readinessProbe:
             httpGet:
               path: /readyz
