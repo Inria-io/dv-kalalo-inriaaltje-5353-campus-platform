@@ -42,6 +42,9 @@ jobs:
       - name: Build image
         run: docker build --tag club-budgets-ci:${{ github.sha }} .
       - name: Scan image for high and critical vulnerabilities
+        env:
+          TRIVY_IGNOREFILE: .trivyignore.yaml
+          TRIVY_SHOW_SUPPRESSED: "true"
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
