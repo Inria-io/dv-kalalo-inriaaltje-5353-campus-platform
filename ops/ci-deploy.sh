@@ -67,7 +67,18 @@ trap 'rm -rf "\$checkout"' EXIT
 git clone --quiet --no-checkout https://github.com/Inria-io/dv-kalalo-inriaaltje-5353-campus-platform.git "\$checkout"
 git -C "\$checkout" checkout --quiet --detach '$config_sha'
 bash "\$checkout/k8s/deploy.sh" '$registry' '$image_sha'
-bash "\$checkout/ops/healthcheck.sh" http://127.0.0.1
+# Traefik can briefly serve stale endpoints after Kubernetes completes rollout.
+for attempt in {1..10}; do
+  if bash "\$checkout/ops/healthcheck.sh" http://127.0.0.1; then
+    exit 0
+  fi
+  if [ "\$attempt" -lt 10 ]; then
+    echo "Post-rollout health check failed (attempt \$attempt/10); retrying." >&2
+    sleep 5
+  fi
+done
+echo "Ingress did not become healthy after rollback or deployment." >&2
+exit 1
 REMOTE
 )
 parameters=$(jq -cn --arg command "$command" '{commands:["bash -se <<\u0027DEPLOY\u0027\n"+$command+"\nDEPLOY"],executionTimeout:["900"]}')
