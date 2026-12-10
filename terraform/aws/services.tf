@@ -19,6 +19,9 @@ resource "aws_s3_bucket_public_access_block" "backups" {
   restrict_public_buckets = true
 }
 
+# Lab exception: use S3-managed encryption for the private demonstration backup bucket
+# to avoid a customer-managed key and its separate IAM policy and charges.
+#trivy:ignore:AVD-AWS-0132
 resource "aws_s3_bucket_server_side_encryption_configuration" "backups" {
   bucket = aws_s3_bucket.backups.id
 

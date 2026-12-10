@@ -115,6 +115,9 @@ resource "aws_vpc_security_group_egress_rule" "cluster" {
   ip_protocol                  = "-1"
 }
 
+# Lab exception: k3s bootstrap and public registries use HTTPS with changing addresses.
+# Outbound access is limited to TCP 443. The private node still has no public IP.
+#trivy:ignore:AVD-AWS-0104
 resource "aws_vpc_security_group_egress_rule" "https" {
   security_group_id = aws_security_group.nodes.id
   description       = "HTTPS for bootstrap, registries and AWS APIs"
