@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+export AWS_DEFAULT_REGION=us-east-1
+export INSTALL_K3S_CHANNEL=stable
+installer=$(mktemp)
+trap 'rm -f "$installer" /run/k3s-agent-token' EXIT
+curl --fail --silent --show-error --location --retry 5 https://get.k3s.io -o "$installer"
+
+if [[ '${role}' == server ]]; then
+  sh "$installer" server --node-name '${node_name}' --tls-san '${server_ip}'
+  token_file=/var/lib/rancher/k3s/server/agent-token
+  for attempt in {1..30}; do
+    if aws secretsmanager put-secret-value --secret-id '${token_secret}' \
+      --secret-string "file://$token_file" >/dev/null; then
+      exit 0
+    fi
+    sleep 10
+  done
+  echo "Could not publish the k3s agent token" >&2
+  exit 1
+fi
+
+for attempt in {1..60}; do
+  if aws secretsmanager get-secret-value --secret-id '${token_secret}' \
+    --query SecretString --output text >/run/k3s-agent-token 2>/dev/null &&
+    [[ -s /run/k3s-agent-token ]]; then
+    install -m 0600 /run/k3s-agent-token /etc/k3s-agent-token
+    K3S_URL='https://${server_ip}:6443' K3S_TOKEN_FILE=/etc/k3s-agent-token \
+      sh "$installer" agent --node-name '${node_name}'
+    exit 0
+  fi
+  sleep 10
+done
+
+echo "Timed out waiting for the k3s agent token" >&2
+exit 1
