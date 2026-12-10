@@ -1,0 +1,268 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dv-kalalo-inriaaltje-5353-prometheus
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dv-kalalo-inriaaltje-5353-prometheus
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: dv-kalalo-inriaaltje-5353-prometheus
+    spec:
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: prometheus
+        image: prom/prometheus:v3.5.0
+        ports:
+        - name: http
+          containerPort: 9090
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 75m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        args:
+        - --config.file=/etc/prometheus/prometheus.yml
+        - --storage.tsdb.path=/prometheus
+        - --storage.tsdb.retention.time=2d
+        volumeMounts:
+        - name: config
+          mountPath: /etc/prometheus
+          readOnly: true
+        - name: data
+          mountPath: /prometheus
+          readOnly: false
+      serviceAccountName: dv-kalalo-inriaaltje-5353-prometheus
+      volumes:
+      - name: config
+        configMap:
+          name: dv-kalalo-inriaaltje-5353-prometheus
+      - name: data
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dv-kalalo-inriaaltje-5353-prometheus
+spec:
+  selector:
+    app.kubernetes.io/name: dv-kalalo-inriaaltje-5353-prometheus
+  ports:
+  - name: http
+    port: 9090
+    targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dv-kalalo-inriaaltje-5353-grafana
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dv-kalalo-inriaaltje-5353-grafana
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: dv-kalalo-inriaaltje-5353-grafana
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 472
+        fsGroup: 472
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: grafana
+        image: grafana/grafana:12.1.1
+        ports:
+        - name: http
+          containerPort: 3000
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 75m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        env:
+        - name: GF_AUTH_ANONYMOUS_ENABLED
+          value: 'true'
+        - name: GF_AUTH_ANONYMOUS_ORG_ROLE
+          value: Viewer
+        - name: GF_AUTH_DISABLE_LOGIN_FORM
+          value: 'true'
+        - name: GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION
+          value: 'true'
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/grafana
+          readOnly: false
+        - name: tmp
+          mountPath: /tmp
+          readOnly: false
+        - name: datasource
+          mountPath: /etc/grafana/provisioning/datasources
+          readOnly: true
+        - name: provider
+          mountPath: /etc/grafana/provisioning/dashboards
+          readOnly: true
+        - name: dashboard
+          mountPath: /etc/grafana/dashboards
+          readOnly: true
+      volumes:
+      - name: data
+        emptyDir: {}
+      - name: tmp
+        emptyDir: {}
+      - name: datasource
+        configMap:
+          name: dv-kalalo-inriaaltje-5353-grafana-datasource
+      - name: provider
+        configMap:
+          name: dv-kalalo-inriaaltje-5353-grafana-provider
+      - name: dashboard
+        configMap:
+          name: dv-kalalo-inriaaltje-5353-dashboard
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dv-kalalo-inriaaltje-5353-grafana
+spec:
+  selector:
+    app.kubernetes.io/name: dv-kalalo-inriaaltje-5353-grafana
+  ports:
+  - name: http
+    port: 3000
+    targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dv-kalalo-inriaaltje-5353-postgres-exporter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dv-kalalo-inriaaltje-5353-postgres-exporter
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: dv-kalalo-inriaaltje-5353-postgres-exporter
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: postgres-exporter
+        image: quay.io/prometheuscommunity/postgres-exporter:v0.17.1
+        ports:
+        - name: http
+          containerPort: 9187
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 75m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        env:
+        - name: DATA_SOURCE_URI
+          value: dv-kalalo-inriaaltje-5353-postgres:5432/campus?sslmode=disable
+        - name: DATA_SOURCE_USER
+          value: app_ro
+        - name: DATA_SOURCE_PASS
+          valueFrom:
+            secretKeyRef:
+              name: dv-kalalo-inriaaltje-5353-db-secrets
+              key: READONLY_PASSWORD
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dv-kalalo-inriaaltje-5353-postgres-exporter
+spec:
+  selector:
+    app.kubernetes.io/name: dv-kalalo-inriaaltje-5353-postgres-exporter
+  ports:
+  - name: http
+    port: 9187
+    targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dv-kalalo-inriaaltje-5353-pod-state
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dv-kalalo-inriaaltje-5353-pod-state
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: dv-kalalo-inriaaltje-5353-pod-state
+    spec:
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: pod-state
+        image: registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.17.0
+        args:
+        - --namespaces=dv-kalalo-inriaaltje-5353
+        - --resources=pods
+        ports:
+        - name: metrics
+          containerPort: 8080
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 25m
+            memory: 32Mi
+          limits:
+            cpu: 150m
+            memory: 128Mi
+      serviceAccountName: dv-kalalo-inriaaltje-5353-prometheus

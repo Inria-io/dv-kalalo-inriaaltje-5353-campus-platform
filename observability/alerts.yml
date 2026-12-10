@@ -1,0 +1,22 @@
+groups:
+  - name: club-budgets
+    rules:
+      - alert: ClubBudgetsHighErrorRate
+        expr: |
+          sum(rate(http_requests_total{job="club-budgets",status=~"5.."}[5m]))
+          / clamp_min(sum(rate(http_requests_total{job="club-budgets"}[5m])), 1e-9)
+          > 0.04
+        for: 2m
+        annotations:
+          summary: Club Budgets 5xx response rate is above 4%
+      - alert: ClubBudgetsHighLatency
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="club-budgets"}[5m]))) > 0.3
+        for: 2m
+        annotations:
+          summary: Club Budgets p95 response time is above 300 ms
+      - alert: ClubBudgetsPostgresDown
+        expr: pg_up{job="postgres"} == 0 or up{job="postgres"} == 0
+        for: 1m
+        annotations:
+          summary: PostgreSQL or its metrics exporter is unavailable

@@ -34,3 +34,9 @@ vulnerabilities:
   - id: CVE-2026-9538
     expired_at: 2026-12-17
     statement: Debian perl-base package. The app does not use Perl or process tar archives.
+
+misconfigurations:
+  - id: KSV-0121
+    paths:
+      - observability/node-exporter.yaml
+    statement: The non-root node exporter reads host CPU and memory counters through read-only proc and sys mounts with all capabilities dropped.
