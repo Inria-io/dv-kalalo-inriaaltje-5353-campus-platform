@@ -1,0 +1,108 @@
+name: AWS deployment
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      rollback_sha:
+        description: Full Git SHA of a previously published image
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: club-budgets-aws-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository) ||
+      (github.event_name == 'push' && github.ref_type == 'tag') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ github.event_name == 'workflow_run' && 'lab' || 'production' }}
+    env:
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      AWS_K3S_SERVER_ID: ${{ vars.AWS_K3S_SERVER_ID }}
+      AWS_PAGER: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select deployment revision
+        id: revision
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.ref_name }}
+          ROLLBACK_SHA: ${{ inputs.rollback_sha }}
+        run: |
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          revision=$(git rev-parse HEAD)
+          git merge-base --is-ancestor "$revision" origin/main
+          case "$EVENT" in
+            workflow_run)
+              if [[ $revision != "$(git rev-parse origin/main)" ]]; then
+                echo "A newer main revision exists. Skipping this run."
+                exit 0
+              fi
+              image_sha=$revision
+              ;;
+            push)
+              [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+              image_sha=$revision
+              echo "tag=$TAG" >>"$GITHUB_OUTPUT"
+              ;;
+            workflow_dispatch)
+              [[ $ROLLBACK_SHA =~ ^[0-9a-f]{40}$ ]]
+              git merge-base --is-ancestor "$ROLLBACK_SHA" origin/main
+              image_sha=$ROLLBACK_SHA
+              ;;
+          esac
+          echo "revision=$revision" >>"$GITHUB_OUTPUT"
+          echo "sha=$image_sha" >>"$GITHUB_OUTPUT"
+      - name: Publish and deploy immutable image
+        id: deploy
+        if: steps.revision.outputs.sha != ''
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+          IMAGE_SHA: ${{ steps.revision.outputs.sha }}
+          CONFIG_SHA: ${{ steps.revision.outputs.revision }}
+          RELEASE_TAG: ${{ steps.revision.outputs.tag }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          bash ops/ci-deploy.sh "$IMAGE_SHA" "$CONFIG_SHA" "$EVENT" "$RELEASE_TAG"
+    outputs:
+      release_tag: ${{ steps.revision.outputs.tag }}
+
+  release:
+    if: github.event_name == 'push' && needs.deploy.outputs.release_tag != ''
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ needs.deploy.outputs.release_tag }}
+    steps:
+      - name: Publish GitHub release
+        run: |
+          if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+          fi
