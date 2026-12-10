@@ -1,0 +1,36 @@
+# Temporary exceptions for findings with no fixed version reported in PR #3.
+# Rebuild and remove each exception once Debian ships a fix.
+vulnerabilities:
+  - id: CVE-2025-69720
+    expired_at: 2026-12-17
+    statement: Debian ncurses package. The app serves HTTP and does not use terminal input.
+  - id: CVE-2026-119373
+    expired_at: 2026-12-17
+    statement: Debian SQLite library. The production app uses PostgreSQL.
+  - id: CVE-2026-119374
+    expired_at: 2026-12-17
+    statement: Debian SQLite library. The production app uses PostgreSQL.
+  - id: CVE-2026-119379
+    expired_at: 2026-12-17
+    statement: Debian SQLite library. The production app uses PostgreSQL.
+  - id: CVE-2026-16742
+    expired_at: 2026-12-17
+    statement: Debian systemd and udev libraries. The image starts Uvicorn as an unprivileged user.
+  - id: CVE-2026-54369
+    expired_at: 2026-12-17
+    statement: Debian ACL library. The app does not expose OS permission management.
+  - id: CVE-2026-76642
+    expired_at: 2026-12-17
+    statement: Debian util-linux packages. The app does not execute mount or namespace commands and runs without root.
+  - id: CVE-2026-78408
+    expired_at: 2026-12-17
+    statement: Debian util-linux packages. The app does not execute mount or namespace commands and runs without root.
+  - id: CVE-2026-78409
+    expired_at: 2026-12-17
+    statement: Debian util-linux packages. The app does not execute mount or namespace commands and runs without root.
+  - id: CVE-2026-78410
+    expired_at: 2026-12-17
+    statement: Debian util-linux packages. The app does not execute mount or namespace commands and runs without root.
+  - id: CVE-2026-9538
+    expired_at: 2026-12-17
+    statement: Debian perl-base package. The app does not use Perl or process tar archives.
